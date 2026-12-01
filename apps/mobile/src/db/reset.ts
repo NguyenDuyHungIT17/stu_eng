@@ -2,6 +2,7 @@ import { eq } from 'drizzle-orm';
 import {
   chatMessages,
   chatSessions,
+  customScenarios,
   dailyActivity,
   notes,
   phrases,
@@ -23,6 +24,7 @@ export function resetAllData(db: Db): void {
     tx.delete(notes).run();
     tx.delete(chatMessages).run();
     tx.delete(chatSessions).run();
+    tx.delete(customScenarios).run();
     tx.delete(dailyActivity).run();
     tx.delete(phrases).where(eq(phrases.isCustom, true)).run();
     tx.delete(settings).run();

@@ -150,4 +150,44 @@ describe('POST /chat/explain, /chat/feedback', () => {
     expect(res.status).toBe(502);
     expect(await res.json()).toEqual({ error: 'upstream_failed' });
   });
+
+  it('tạo kịch bản theo chủ đề + chat với customScenario', async () => {
+    const d = newDevice();
+    const created = await post('/chat/scenario', { topic: 'Đá bóng cuối tuần', level: 'A2' }, d);
+    expect(created.status).toBe(200);
+    const { scenario } = (await created.json()) as {
+      scenario: {
+        id: string;
+        title: string;
+        level: 'A2';
+        aiRole: string;
+        userRole: string;
+        goalVi: string;
+        setting: string;
+        keywords: string[];
+        opener: string;
+      };
+    };
+    expect(scenario.id).toMatch(/^custom-/);
+    expect(scenario.level).toBe('A2');
+
+    const { id, ...customScenario } = scenario;
+    const chatRes = await post(
+      '/chat',
+      {
+        scenarioId: id,
+        level: 'A2',
+        messages: [{ role: 'user', content: 'Thầy ơi câu cuối tuần này đá bóng nhé nói sao?' }],
+        customScenario,
+      },
+      d,
+    );
+    expect(chatRes.status).toBe(200);
+    const events = await readSse(chatRes);
+    const text = events
+      .filter((e) => e.event === 'message')
+      .map((e) => (JSON.parse(e.data) as { t: string }).t)
+      .join('');
+    expect(text).toContain('demo');
+  });
 });

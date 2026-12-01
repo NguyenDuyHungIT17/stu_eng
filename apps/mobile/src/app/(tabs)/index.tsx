@@ -49,7 +49,7 @@ export default function HomeScreen() {
   return (
     <View style={[styles.root, { backgroundColor: c.bg, paddingTop: insets.top + 10 }]}>
       <View style={styles.header}>
-        <Text style={[styles.hello, { color: c.text }]}>Hôm nay nói gì nhỉ? 👋</Text>
+        <Text style={[styles.hello, { color: c.text }]}>Chào bạn! 🐣</Text>
         <View style={styles.chips}>
           <Chip text={`🔥 ${stats.streak.current}`} active={stats.streak.todayDone} />
           <Chip
@@ -101,8 +101,8 @@ export default function HomeScreen() {
           topics.map((t) => <TopicTile key={t.id} t={t} />)
         ) : (
           <View style={[styles.emptyCard, { backgroundColor: c.surface }, cardShadow(c)]}>
-            <Text style={{ color: c.muted, textAlign: 'center', lineHeight: 21 }}>
-              Chưa có hội thoại cho trình độ {current}. Hãy chọn trình độ khác ở trên nhé.
+            <Text style={{ color: c.muted, textAlign: 'center', lineHeight: 20 }}>
+              Chưa có bài ở mức {current} · chọn mức khác nhé
             </Text>
           </View>
         )}

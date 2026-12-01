@@ -4,6 +4,8 @@ import { MicRationaleModal, PrivacyModal, VoiceControlBar } from './voice-ui';
 describe('voice-ui', () => {
   const baseProps = {
     mode: 'idle' as const,
+    speechLang: 'en-US' as const,
+    onChangeSpeechLang: jest.fn(),
     interim: '',
     notice: null,
     online: true,
@@ -41,18 +43,26 @@ describe('voice-ui', () => {
     expect(onTapMic).toHaveBeenCalledTimes(1);
   });
 
-  it('chuyển đổi qua lại giữa chế độ giọng nói và gõ chữ', async () => {
+  it('chuyển đổi qua lại giữa giọng nói, hỏi tiếng Việt và gõ chữ', async () => {
     const onToggleTyping = jest.fn();
+    const onChangeSpeechLang = jest.fn();
     const rVoice = await render(
-      <VoiceControlBar {...baseProps} mode="idle" onToggleTyping={onToggleTyping} />,
+      <VoiceControlBar
+        {...baseProps}
+        mode="idle"
+        onToggleTyping={onToggleTyping}
+        onChangeSpeechLang={onChangeSpeechLang}
+      />,
     );
+    await fireEvent.press(rVoice.getByText('🇻🇳 Hỏi thầy/cô'));
+    expect(onChangeSpeechLang).toHaveBeenCalledWith('vi-VN');
     await fireEvent.press(rVoice.getByLabelText('Chuyển sang gõ chữ'));
     expect(onToggleTyping).toHaveBeenCalledTimes(1);
 
     const rType = await render(
       <VoiceControlBar {...baseProps} mode="typing" onToggleTyping={onToggleTyping} />,
     );
-    expect(rType.getByPlaceholderText('Nhập câu tiếng Anh…')).toBeTruthy();
+    expect(rType.getByPlaceholderText(/Nhập tiếng Anh hoặc hỏi bằng tiếng Việt/)).toBeTruthy();
     await fireEvent.press(rType.getByLabelText('Chuyển sang nói'));
     expect(onToggleTyping).toHaveBeenCalledTimes(2);
   });
@@ -60,7 +70,7 @@ describe('voice-ui', () => {
   it('hiện thông báo quyền riêng tư và giải thích quyền micro', async () => {
     const onAccept = jest.fn();
     const p = await render(<PrivacyModal visible onAccept={onAccept} onDecline={jest.fn()} />);
-    await fireEvent.press(p.getByText('Tôi hiểu, tiếp tục'));
+    await fireEvent.press(p.getByText('Tôi hiểu, bắt đầu'));
     expect(onAccept).toHaveBeenCalledTimes(1);
 
     const onUseTyping = jest.fn();

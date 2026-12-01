@@ -1,8 +1,20 @@
 import { z } from 'zod';
+import { ScenarioContent } from './content';
 import { Level } from './levels';
 
 export const MAX_MESSAGE_CHARS = 1000;
 export const MAX_CHAT_MESSAGES = 24;
+
+export const CustomScenarioPayload = ScenarioContent.omit({ id: true }).extend({
+  title: z.string().min(1).max(120),
+  aiRole: z.string().min(1).max(200),
+  userRole: z.string().min(1).max(200),
+  goalVi: z.string().min(1).max(240),
+  setting: z.string().min(1).max(300),
+  keywords: z.array(z.string().min(1).max(80)).min(1).max(6),
+  opener: z.string().min(1).max(300),
+});
+export type CustomScenarioPayload = z.infer<typeof CustomScenarioPayload>;
 
 export const ChatMessage = z.object({
   role: z.enum(['user', 'assistant']),
@@ -14,8 +26,20 @@ export const ChatRequest = z.object({
   scenarioId: z.string().min(1).max(64),
   level: Level,
   messages: z.array(ChatMessage).min(1).max(MAX_CHAT_MESSAGES),
+  customScenario: CustomScenarioPayload.optional(),
 });
 export type ChatRequest = z.infer<typeof ChatRequest>;
+
+export const CreateScenarioRequest = z.object({
+  topic: z.string().trim().min(2).max(200),
+  level: Level,
+});
+export type CreateScenarioRequest = z.infer<typeof CreateScenarioRequest>;
+
+export const CreateScenarioResponse = z.object({
+  scenario: ScenarioContent,
+});
+export type CreateScenarioResponse = z.infer<typeof CreateScenarioResponse>;
 
 /** Một sự kiện SSE dữ liệu của /chat: `data: {"t":"..."}`. */
 export const ChatStreamChunk = z.object({ t: z.string() });
@@ -38,6 +62,7 @@ export const FeedbackRequest = z.object({
   scenarioId: z.string().min(1).max(64),
   level: Level,
   messages: z.array(ChatMessage).min(2).max(60),
+  customScenario: CustomScenarioPayload.optional(),
 });
 export type FeedbackRequest = z.infer<typeof FeedbackRequest>;
 

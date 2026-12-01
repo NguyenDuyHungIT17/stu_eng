@@ -124,24 +124,17 @@ export default function OnboardingScreen() {
       <ScrollView contentContainerStyle={styles.body}>
         {step === 'welcome' ? (
           <View style={styles.gap}>
-            <Text style={{ fontSize: 52, textAlign: 'center', marginTop: 12 }}>🗣️</Text>
-            <Text style={[styles.title, { color: c.text }]}>
-              Luyện giao tiếp tiếng Anh tự nhiên mỗi ngày
-            </Text>
-            <Text style={{ color: c.muted, fontSize: 16, lineHeight: 23, textAlign: 'center' }}>
-              Học qua tình huống thật, ôn đúng lúc sắp quên, ghi chú offline và nói chuyện với AI
-              không sợ sai.
+            <Text style={{ fontSize: 56, textAlign: 'center', marginTop: 14 }}>🐣</Text>
+            <Text style={[styles.title, { color: c.text }]}>Học nói tiếng Anh tự nhiên</Text>
+            <Text style={{ color: c.muted, fontSize: 15, lineHeight: 22, textAlign: 'center' }}>
+              Hội thoại thực tế · Ôn đúng lúc · Nói với AI 1-1
             </Text>
             <Card>
-              <Text style={[styles.sub, { color: c.text }]}>🔒 Quyền riêng tư của bạn</Text>
-              <Text style={{ color: c.text, lineHeight: 22 }}>
-                • Bài học, ôn tập, ghi chú và tiến độ được lưu hoàn toàn trên điện thoại của bạn.
-              </Text>
-              <Text style={{ color: c.text, lineHeight: 22 }}>
-                • Chỉ tính năng <Text style={{ fontWeight: '700' }}>Nói với AI</Text> cần mạng:
-                giọng nói được chuyển thành chữ trên máy; nội dung văn bản được gửi tới dịch vụ AI
-                bên thứ ba (có thể được nhà cung cấp dùng để cải thiện dịch vụ). Không nên nhập
-                thông tin cá nhân nhạy cảm.
+              <Text style={[styles.sub, { color: c.text }]}>🔒 Quyền riêng tư</Text>
+              <Text style={{ color: c.text, lineHeight: 21 }}>
+                • Dữ liệu học lưu trên máy của bạn.{'\n'}• Chỉ{' '}
+                <Text style={{ fontWeight: '700' }}>Nói với AI</Text> gửi văn bản tới AI (không gửi
+                file ghi âm) — đừng nhập thông tin nhạy cảm.
               </Text>
             </Card>
           </View>

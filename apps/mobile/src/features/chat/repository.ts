@@ -1,12 +1,15 @@
 import {
   type ChatMessage,
+  type CustomScenarioPayload,
   ExplainResponse,
   FeedbackResponse,
+  type Level,
+  type ScenarioContent,
   type ExplainResponse as TExplain,
   type FeedbackResponse as TFeedback,
 } from '@app/shared';
 import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm';
-import { chatMessages, chatSessions, dailyActivity } from '@/db/schema';
+import { chatMessages, chatSessions, customScenarios, dailyActivity } from '@/db/schema';
 import type { Db } from '@/db/types';
 import { localDayKey } from '@/lib/day';
 import { createId } from '@/lib/id';
@@ -169,4 +172,79 @@ export function saveMessageToNotes(db: Db, m: Message, now: number): Note {
   const lines = [m.content];
   if (m.explanation) lines.push(m.explanation.translation);
   return createNote(db, { body: lines.join('\n'), source: 'chat', sourceRef: m.id }, now);
+}
+
+function rowToScenario(r: typeof customScenarios.$inferSelect): ScenarioContent {
+  let keywords: string[] = [];
+  try {
+    const parsed = JSON.parse(r.keywordsJson);
+    if (Array.isArray(parsed)) keywords = parsed.filter((x): x is string => typeof x === 'string');
+  } catch {
+    keywords = [];
+  }
+  return {
+    id: r.id,
+    title: r.title,
+    level: r.level as Level,
+    aiRole: r.aiRole,
+    userRole: r.userRole,
+    goalVi: r.goalVi,
+    setting: r.setting,
+    keywords: keywords.length ? keywords : ['hello'],
+    opener: r.opener,
+  };
+}
+
+export function saveCustomScenario(db: Db, s: ScenarioContent, now: number): ScenarioContent {
+  db.insert(customScenarios)
+    .values({
+      id: s.id,
+      title: s.title,
+      level: s.level,
+      aiRole: s.aiRole,
+      userRole: s.userRole,
+      goalVi: s.goalVi,
+      setting: s.setting,
+      keywordsJson: JSON.stringify(s.keywords),
+      opener: s.opener,
+      createdAt: now,
+    })
+    .onConflictDoUpdate({
+      target: customScenarios.id,
+      set: {
+        title: s.title,
+        level: s.level,
+        aiRole: s.aiRole,
+        userRole: s.userRole,
+        goalVi: s.goalVi,
+        setting: s.setting,
+        keywordsJson: JSON.stringify(s.keywords),
+        opener: s.opener,
+      },
+    })
+    .run();
+  return s;
+}
+
+export function listCustomScenarios(db: Db): ScenarioContent[] {
+  return db
+    .select()
+    .from(customScenarios)
+    .orderBy(desc(customScenarios.createdAt))
+    .all()
+    .map(rowToScenario);
+}
+
+export function getCustomScenario(db: Db, id: string): ScenarioContent | undefined {
+  const row = db.select().from(customScenarios).where(eq(customScenarios.id, id)).get();
+  return row ? rowToScenario(row) : undefined;
+}
+
+export function deleteCustomScenario(db: Db, id: string): void {
+  db.delete(customScenarios).where(eq(customScenarios.id, id)).run();
+}
+
+export function toCustomPayload(s: ScenarioContent): CustomScenarioPayload {
+  const { id: _, ...rest } = s;
+  return rest;
 }

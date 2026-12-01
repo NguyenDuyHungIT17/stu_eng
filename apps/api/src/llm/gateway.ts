@@ -77,7 +77,7 @@ export async function completeJson<S extends z.ZodType>(
   env: Env,
   messages: Msg[],
   schema: S,
-  opts: { kind: 'explain' | 'feedback'; fetchFn?: FetchFn },
+  opts: { kind: 'explain' | 'feedback' | 'scenario'; fetchFn?: FetchFn },
 ): Promise<z.infer<S>> {
   const fetchFn = opts.fetchFn ?? fetch;
   let lastError: unknown = new LlmError('no_provider');

@@ -531,6 +531,13 @@ Mỗi ngày làm việc thêm một mục: đã làm gì, còn dở gì (ghi rõ
 - API/LLM (28/11 tối): đã nạp `LLM_KEY_GEMINI` + `LLM_KEY_GROQ` trên Cloudflare dev; cập nhật model trong `wrangler.toml` (`gemini-3.5-flash-lite` + `openai/gpt-oss-20b`), `gateway.ts` fallback cả khi stream rỗng (0 token) và log mã lỗi khi chuyển nhà cung cấp; test thật `/chat` (TTFB 2,54 s), `/chat/explain` (2,11 s), `/chat/feedback` (1,90 s) đều HTTP 200.
 - Sprint 4 (28/11 tối – code trước phần logic/UI): Onboarding 5 bước (`onboarding.tsx`, quyền riêng tư, mục tiêu, kiểm tra giọng TTS, xếp trình độ thích ứng 12 câu với 32 câu hỏi trong `placement.json`, đặt giờ nhắc học lần đầu), Cài đặt đầy đủ (`settings.tsx`: trình độ, mục tiêu, giọng/tốc độ đọc, giao diện Sáng/Tối/Theo máy qua `ThemePreferenceProvider`, xóa toàn bộ dữ liệu `reset.ts`), rà trạng thái trống 4 tab, mẫu khảo sát `docs/khao-sat-nguoi-thu.md`. Còn: test máy thật, Maestro e2e, duyệt nội dung, nạp secret `--env prod` & `API_BASE_URL_PROD`, tag `v0.1.0` → **M4**.
 
+### Ngày 01/12/2026 – Thử máy thật & nâng cấp giao diện + gia sư 1-1 + tự tạo hội thoại
+
+- Đã thử APK trên điện thoại Android thật: nhận diện giọng nói (STT) và nói chuyện với AI hoạt động.
+- Giao diện gọn, ít chữ và thân thiện hơn (`(tabs)/_layout.tsx`, `index.tsx`, `chat.tsx`, `chat/[id].tsx`, `voice-ui.tsx`, `onboarding.tsx`, `settings.tsx`).
+- Gia sư 1-1 song ngữ ngay trong buổi nói: nút chọn nhanh `🇬🇧 Nói tiếng Anh` ↔ `🇻🇳 Hỏi thầy/cô` (`vi-VN` STT), prompt hỗ trợ giải thích tiếng Việt + quay lại đóng vai bình thường, TTS tự nhận diện tiếng Việt/Anh theo từng câu.
+- Tạo thêm hội thoại theo sở thích (`＋ Tạo hội thoại theo ý bạn`): API `POST /chat/scenario`, bảng `custom_scenarios` (migration `0003_public_champions.sql`), hỗ trợ `customScenario` khi chat và tổng kết.
+
 ---
 
 ## Cần chuẩn bị để hoàn thành toàn bộ MVP

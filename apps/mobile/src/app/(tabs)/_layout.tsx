@@ -2,16 +2,16 @@ import { Tabs } from 'expo-router/js-tabs';
 import { Text } from 'react-native';
 import { useColors } from '@/components/theme';
 
-/** Icon tab bằng emoji: không cần thêm thư viện icon hay font. */
+/** Icon tab bằng emoji: nhẹ, thân thiện, không cần thư viện icon. */
 function TabIcon({ glyph, focused }: { glyph: string; focused: boolean }) {
   return <Text style={{ fontSize: 20, lineHeight: 26, opacity: focused ? 1 : 0.45 }}>{glyph}</Text>;
 }
 
 const TABS = [
-  { name: 'index', title: 'Hội thoại', glyph: '💬' },
-  { name: 'chat', title: 'Nói với AI', glyph: '🎙️' },
+  { name: 'index', title: 'Hội thoại', glyph: '🏡' },
+  { name: 'chat', title: 'Nói với AI', glyph: '💬' },
   { name: 'notes', title: 'Sổ tay', glyph: '📒' },
-  { name: 'settings', title: 'Hồ sơ', glyph: '👤' },
+  { name: 'settings', title: 'Hồ sơ', glyph: '✨' },
 ] as const;
 
 export default function TabsLayout() {

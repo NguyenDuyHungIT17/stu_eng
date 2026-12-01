@@ -136,3 +136,17 @@ export const settings = sqliteTable('settings', {
   key: text('key').primaryKey(),
   value: text('value').notNull(), // level, dailyNewLimit, voice, rate, reminderTime, content_version...
 });
+
+/** Kịch bản hội thoại do người dùng nhờ AI tạo theo sở thích (FR-A-09). */
+export const customScenarios = sqliteTable('custom_scenarios', {
+  id: text('id').primaryKey(),
+  title: text('title').notNull(),
+  level: text('level').notNull(),
+  aiRole: text('ai_role').notNull(),
+  userRole: text('user_role').notNull(),
+  goalVi: text('goal_vi').notNull(),
+  setting: text('setting').notNull(),
+  keywordsJson: text('keywords_json').notNull(),
+  opener: text('opener').notNull(),
+  createdAt: integer('created_at').notNull(),
+});

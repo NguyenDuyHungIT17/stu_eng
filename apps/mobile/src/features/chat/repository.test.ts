@@ -4,15 +4,20 @@ import { createTestDb } from '@/db/test-db';
 import {
   addMessage,
   countFinishedByScenario,
+  deleteCustomScenario,
   finishSession,
+  getCustomScenario,
   getFeedback,
   getOpenSession,
+  listCustomScenarios,
   listMessages,
   MAX_SENT_MESSAGES,
+  saveCustomScenario,
   saveExplanation,
   saveMessageToNotes,
   startSession,
   toApiMessages,
+  toCustomPayload,
 } from './repository';
 
 const at = (h: number, m = 0) => new Date(2026, 10, 25, h, m).getTime();
@@ -73,5 +78,26 @@ describe('chat repository', () => {
   it('getFeedback bỏ qua JSON hỏng', () => {
     expect(getFeedback({ feedbackJson: '{bad' } as never)).toBeNull();
     expect(getFeedback({ feedbackJson: JSON.stringify(fb) } as never)).toEqual(fb);
+  });
+
+  it('lưu, liệt kê, tìm và xóa kịch bản tự tạo', () => {
+    const db = createTestDb();
+    const s = {
+      id: 'custom-football',
+      title: 'Nói về đá bóng',
+      level: 'A2' as const,
+      aiRole: 'a teammate',
+      userRole: 'a player',
+      goalVi: 'Kể về trận bóng cuối tuần',
+      setting: 'After a friendly match.',
+      keywords: ['score', 'midfielder'],
+      opener: 'Great match today! Which position do you like playing?',
+    };
+    saveCustomScenario(db, s, at(9));
+    expect(listCustomScenarios(db)).toEqual([s]);
+    expect(getCustomScenario(db, 'custom-football')).toEqual(s);
+    expect(toCustomPayload(s)).not.toHaveProperty('id');
+    deleteCustomScenario(db, 'custom-football');
+    expect(listCustomScenarios(db)).toEqual([]);
   });
 });

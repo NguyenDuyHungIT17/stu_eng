@@ -302,10 +302,7 @@ export default function ProfileScreen() {
 
       <Text style={[styles.section, { color: c.text }]}>Dữ liệu</Text>
       <Card>
-        <Text style={{ color: c.muted, lineHeight: 20 }}>
-          Toàn bộ dữ liệu học nằm trên điện thoại này. Bạn có thể xóa sạch để bắt đầu lại từ đầu.
-        </Text>
-        <Button title="Xóa toàn bộ dữ liệu" variant="danger" onPress={confirmReset} />
+        <Button title="🗑️ Xóa toàn bộ dữ liệu" variant="danger" onPress={confirmReset} />
       </Card>
 
       <Pressable

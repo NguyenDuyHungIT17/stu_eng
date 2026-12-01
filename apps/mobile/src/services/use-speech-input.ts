@@ -4,6 +4,8 @@ import { isSttAvailable, mapSttError, type StartSttResult, startStt, stopStt } f
 
 export const isSpeechInputAvailable = isSttAvailable;
 
+export type SpeechLang = 'en-US' | 'vi-VN';
+
 export type SpeechInput = {
   listening: boolean;
   /** Chữ đang nghe được (tạm thời hoặc cuối cùng). */
@@ -13,7 +15,7 @@ export type SpeechInput = {
   error: string | null;
   /** True nếu lỗi do chưa có quyền micro hoặc máy không hỗ trợ dịch vụ STT. */
   denied: boolean;
-  start: () => Promise<StartSttResult>;
+  start: (lang?: SpeechLang) => Promise<StartSttResult>;
   stop: () => void;
   reset: () => void;
 };
@@ -47,13 +49,13 @@ export function useSpeechInput(): SpeechInput {
     setListening(false);
   });
 
-  const start = useCallback(async (): Promise<StartSttResult> => {
+  const start = useCallback(async (lang: SpeechLang = 'en-US'): Promise<StartSttResult> => {
     setError(null);
     setDenied(false);
     setTranscript('');
     setFinal(null);
     heard.current = '';
-    const res = await startStt('en-US');
+    const res = await startStt(lang);
     if (!res.ok) {
       setError(res.message);
       setDenied(res.denied);

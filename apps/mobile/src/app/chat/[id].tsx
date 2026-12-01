@@ -21,6 +21,7 @@ import { hasPrivacyAck, setPrivacyAck } from '@/db/settings';
 import {
   addMessage,
   finishSession,
+  getCustomScenario,
   getOpenSession,
   listMessages,
   type Message,
@@ -29,6 +30,7 @@ import {
   saveMessageToNotes,
   startSession,
   toApiMessages,
+  toCustomPayload,
 } from '@/features/chat/repository';
 import { SentenceSplitter } from '@/features/chat/sentence-splitter';
 import { createTtsQueue } from '@/features/chat/tts-queue';
@@ -40,19 +42,27 @@ import { useStudyTimer } from '@/features/progress/use-study-timer';
 import { ApiError, type ClientErrorCode, errorMessage } from '@/services/api-client';
 import { abortStt, getMicPermission } from '@/services/stt';
 import { hasEnglishVoice } from '@/services/tts';
-import { isSpeechInputAvailable, useSpeechInput } from '@/services/use-speech-input';
+import {
+  isSpeechInputAvailable,
+  type SpeechLang,
+  useSpeechInput,
+} from '@/services/use-speech-input';
 import { useTts } from '@/services/use-tts';
 
 /**
- * Hội thoại với AI bằng giọng nói hoặc gõ chữ (Sprint 3a + 3b):
- * - Thông báo quyền riêng tư lần đầu (S3b-09), xin quyền micro kèm giải thích (S3b-02).
- * - Máy trạng thái voice-controller (S3b-03): chạm để nói, chạm để ngắt AI (S3b-06).
- * - Đọc từng câu ngay khi AI đang stream qua SentenceSplitter + hàng đợi TTS (S3b-04, S3b-05).
+ * Hội thoại với AI (Sprint 3a + 3b + gia sư 1-1 song ngữ + kịch bản tự tạo):
+ * - Hỗ trợ nói/gõ tiếng Anh để giao tiếp hoặc tiếng Việt để hỏi thầy/cô ngay trong buổi.
  */
 export default function ChatScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const scenario = getScenario(id);
   const db = useDb();
+  const builtin = getScenario(id);
+  const scenario = useMemo(() => builtin ?? getCustomScenario(db, id), [builtin, db, id]);
+  const customScenario = useMemo(
+    () => (!builtin && scenario ? toCustomPayload(scenario) : undefined),
+    [builtin, scenario],
+  );
+
   const c = useColors();
   const api = useApi();
   const online = useOnline();
@@ -66,6 +76,7 @@ export default function ChatScreen() {
   const [session, setSession] = useState<Session | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
+  const [speechLang, setSpeechLang] = useState<SpeechLang>('en-US');
   const [voice, dispatchVoice] = useReducer(transitionVoice, canSpeak, initialVoiceState);
   const [ending, setEnding] = useState(false);
   const [pending, setPending] = useState<string | null>(null);
@@ -104,7 +115,6 @@ export default function ChatScreen() {
     [ttsQueue],
   );
 
-  // Mở buổi đang dở hoặc bắt đầu buổi mới (câu mở đầu không tốn lượt).
   useEffect(() => {
     if (!scenario) return;
     const s =
@@ -131,7 +141,6 @@ export default function ChatScreen() {
       buffer.current = '';
       setError(null);
       setPending('');
-      // Cập nhật giao diện theo lô ~50 ms (TK §6.2).
       const flush = setInterval(() => setPending(buffer.current), 50);
       try {
         await api.streamChat(
@@ -139,6 +148,7 @@ export default function ChatScreen() {
             scenarioId: scenario.id,
             level: scenario.level as never,
             messages: toApiMessages(history),
+            customScenario,
           },
           (t) => {
             buffer.current += t;
@@ -172,7 +182,7 @@ export default function ChatScreen() {
         api.quota().then(setQuota, () => undefined);
       }
     },
-    [api, db, scenario, session, ttsQueue],
+    [api, customScenario, db, scenario, session, ttsQueue],
   );
 
   const submitUserText = useCallback(
@@ -188,14 +198,12 @@ export default function ChatScreen() {
     [db, messages, reply, session, ttsQueue],
   );
 
-  // Đồng bộ interim transcript từ STT (S3b-07).
   useEffect(() => {
     if (speech.listening && speech.transcript) {
       dispatchVoice({ type: 'STT_INTERIM', text: speech.transcript });
     }
   }, [speech.listening, speech.transcript]);
 
-  // Có kết quả cuối từ STT → gửi luôn nếu đang ở chế độ listening (hoặc điền ô gõ nếu typing).
   useEffect(() => {
     if (speech.final === null) return;
     const spoken = speech.final.trim();
@@ -212,7 +220,6 @@ export default function ChatScreen() {
     }
   }, [speech, speech.final, submitUserText, voice.mode]);
 
-  // Lỗi STT → chuyển sang gõ chữ nếu do quyền/dịch vụ (S3b-02, TK §6.2).
   useEffect(() => {
     if (!speech.error) return;
     const msg = speech.error;
@@ -222,17 +229,16 @@ export default function ChatScreen() {
   }, [speech, speech.denied, speech.error]);
 
   const startVoiceTurn = useCallback(async () => {
-    // Luôn dừng TTS trước khi bật STT (S3b-06).
     muteReplyTts.current = true;
     ttsQueue.stop();
     dispatchVoice({ type: 'TAP_MIC' });
-    const res = await speech.start();
+    const res = await speech.start(speechLang);
     if (!res.ok) {
       speech.reset();
       if (res.denied) dispatchVoice({ type: 'MIC_DENIED', message: res.message });
       else dispatchVoice({ type: 'STT_ERROR', message: res.message, toTyping: false });
     }
-  }, [speech, ttsQueue]);
+  }, [speech, speechLang, ttsQueue]);
 
   const handleTapMic = useCallback(async () => {
     if (voice.mode === 'listening') {
@@ -241,7 +247,6 @@ export default function ChatScreen() {
     }
     const perm = await getMicPermission();
     if (!perm.granted) {
-      // Dừng AI đọc trước khi hiện hộp thoại giải thích quyền micro.
       muteReplyTts.current = true;
       ttsQueue.stop();
       setShowMicRationale(true);
@@ -291,7 +296,7 @@ export default function ChatScreen() {
       saveExplanation(db, m.id, ex);
       setMessages((prev) => prev.map((x) => (x.id === m.id ? { ...x, explanation: ex } : x)));
     } catch (e) {
-      Alert.alert('Chưa giải thích được', errorMessage(e instanceof ApiError ? e.code : 'network'));
+      Alert.alert('Chưa dịch được', errorMessage(e instanceof ApiError ? e.code : 'network'));
     } finally {
       setExplaining(null);
     }
@@ -313,6 +318,7 @@ export default function ChatScreen() {
         scenarioId: scenario.id,
         level: scenario.level as never,
         messages: toApiMessages(messages).slice(-60),
+        customScenario,
       });
       finishSession(db, session.id, fb, Date.now());
       setFeedback(fb);
@@ -344,7 +350,7 @@ export default function ChatScreen() {
               disabled={voice.streaming || ending}
               hitSlop={8}
             >
-              <Text style={{ color: c.primary, fontWeight: '700', fontSize: 15 }}>Kết thúc</Text>
+              <Text style={{ color: c.primary, fontWeight: '700', fontSize: 15 }}>Xong</Text>
             </Pressable>
           ),
         }}
@@ -367,7 +373,7 @@ export default function ChatScreen() {
           setShowMicRationale(false);
           dispatchVoice({
             type: 'MIC_DENIED',
-            message: 'Bạn có thể gõ chữ hoặc bấm biểu tượng micro để bật lại bất cứ lúc nào.',
+            message: 'Đã chuyển sang gõ chữ.',
           });
         }}
       />
@@ -378,10 +384,14 @@ export default function ChatScreen() {
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
       >
         <View style={[styles.goal, { backgroundColor: c.primarySoft }]}>
-          <Text style={{ color: c.text, lineHeight: 20 }}>🎯 {scenario.goalVi}</Text>
-          <Text style={{ color: c.muted, fontSize: 13 }}>
-            Gợi ý: {scenario.keywords.map((k) => `“${k}”`).join(' · ')}
-          </Text>
+          <Text style={{ color: c.text, fontSize: 13, lineHeight: 19 }}>🎯 {scenario.goalVi}</Text>
+          <View style={styles.kwRow}>
+            {scenario.keywords.map((k) => (
+              <View key={k} style={[styles.kwChip, { backgroundColor: c.surface }]}>
+                <Text style={{ color: c.primary, fontSize: 12, fontWeight: '600' }}>{k}</Text>
+              </View>
+            ))}
+          </View>
         </View>
         {messages.map((m) => (
           <ChatBubble
@@ -405,7 +415,7 @@ export default function ChatScreen() {
         ))}
         {pending !== null ? (
           <View style={styles.rowAi}>
-            <Avatar name="AI" color={c.accent} size={30} />
+            <Avatar name="🐥" color={c.accent} size={30} />
             <View
               style={[
                 styles.bubble,
@@ -422,13 +432,13 @@ export default function ChatScreen() {
           </View>
         ) : null}
         {ending ? (
-          <Text style={{ color: c.muted, textAlign: 'center' }}>Đang tổng kết buổi nói…</Text>
+          <Text style={{ color: c.muted, textAlign: 'center' }}>Đang tổng kết…</Text>
         ) : null}
         {error ? (
           <View style={[styles.errorBox, { backgroundColor: c.dangerSoft }]}>
             <Text style={{ color: c.danger }}>
               {error === 'quota_device'
-                ? `Bạn đã dùng hết lượt hôm nay. Có lượt mới lúc ${resetTimeLabel(quota?.resetsAt)}.`
+                ? `Hết lượt hôm nay · mở lại lúc ${resetTimeLabel(quota?.resetsAt)}.`
                 : errorMessage(error)}
             </Text>
             {canRetry ? (
@@ -442,6 +452,8 @@ export default function ChatScreen() {
 
       <VoiceControlBar
         mode={voice.mode}
+        speechLang={speechLang}
+        onChangeSpeechLang={setSpeechLang}
         interim={voice.interim}
         notice={voice.notice}
         online={online}
@@ -491,7 +503,7 @@ function ChatBubble({
   }
   return (
     <View style={styles.rowAi}>
-      <Avatar name="AI" color={c.accent} size={30} />
+      <Avatar name="🐥" color={c.accent} size={30} />
       <View style={{ flex: 1, gap: 4 }}>
         <View
           style={[
@@ -515,7 +527,7 @@ function ChatBubble({
         <View style={styles.actions}>
           {onSpeak ? <Action label="🔊 Nghe" onPress={onSpeak} /> : null}
           {!m.explanation ? (
-            <Action label={explaining ? 'Đang dịch…' : 'Dịch & giải thích'} onPress={onExplain} />
+            <Action label={explaining ? 'Đang dịch…' : '🇻🇳 Dịch'} onPress={onExplain} />
           ) : null}
           <Action label="🔖 Lưu" onPress={onSave} />
         </View>
@@ -540,7 +552,7 @@ function FeedbackView({ fb, bottom }: { fb: FeedbackResponse; bottom: number }) 
   const [saved, setSaved] = useState<Set<string>>(new Set());
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
-      <Stack.Screen options={{ title: 'Tổng kết buổi nói', headerRight: () => null }} />
+      <Stack.Screen options={{ title: 'Tổng kết ✨', headerRight: () => null }} />
       <ScrollView contentContainerStyle={styles.thread}>
         <View style={[styles.card, { backgroundColor: c.surface }, cardShadow(c)]}>
           <Text style={[styles.h, { color: c.text }]}>💬 Nhận xét</Text>
@@ -548,7 +560,7 @@ function FeedbackView({ fb, bottom }: { fb: FeedbackResponse; bottom: number }) 
         </View>
         {fb.mistakes.length > 0 ? (
           <View style={[styles.card, { backgroundColor: c.surface }, cardShadow(c)]}>
-            <Text style={[styles.h, { color: c.text }]}>✏️ Nói thế này hay hơn</Text>
+            <Text style={[styles.h, { color: c.text }]}>✏️ Nói hay hơn</Text>
             {fb.mistakes.map((m) => (
               <View key={`${m.original}-${m.better}`} style={styles.mistake}>
                 <Text style={{ color: c.danger, textDecorationLine: 'line-through' }}>
@@ -562,7 +574,7 @@ function FeedbackView({ fb, bottom }: { fb: FeedbackResponse; bottom: number }) 
         ) : null}
         {fb.usefulPhrases.length > 0 ? (
           <View style={[styles.card, { backgroundColor: c.surface }, cardShadow(c)]}>
-            <Text style={[styles.h, { color: c.text }]}>⭐ Cụm nên dùng</Text>
+            <Text style={[styles.h, { color: c.text }]}>⭐ Cụm hay</Text>
             {fb.usefulPhrases.map((p) => (
               <View key={p} style={styles.phraseRow}>
                 <Text style={{ color: c.text, flex: 1 }}>{p}</Text>
@@ -592,11 +604,13 @@ function FeedbackView({ fb, bottom }: { fb: FeedbackResponse; bottom: number }) 
 
 const styles = StyleSheet.create({
   thread: { padding: 16, gap: 10, paddingBottom: 24 },
-  goal: { borderRadius: 14, padding: 12, gap: 4 },
+  goal: { borderRadius: 18, padding: 10, gap: 6 },
+  kwRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  kwChip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
   rowAi: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: '90%' },
   rowMe: { flexDirection: 'row', justifyContent: 'flex-end' },
   bubble: {
-    borderRadius: 18,
+    borderRadius: 20,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderWidth: 1.5,
@@ -606,8 +620,8 @@ const styles = StyleSheet.create({
   bubbleMe: { borderBottomRightRadius: 6, maxWidth: '82%' },
   explain: { borderTopWidth: 1, paddingTop: 6, gap: 2 },
   actions: { flexDirection: 'row', gap: 14, paddingLeft: 6 },
-  errorBox: { borderRadius: 12, padding: 12, gap: 6 },
-  card: { borderRadius: 16, padding: 14, gap: 8 },
+  errorBox: { borderRadius: 14, padding: 12, gap: 6 },
+  card: { borderRadius: 20, padding: 14, gap: 8 },
   h: { fontSize: 16, fontWeight: '700' },
   mistake: { gap: 2, paddingVertical: 4 },
   phraseRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },

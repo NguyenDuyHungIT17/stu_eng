@@ -2,6 +2,8 @@ import {
   API_ERROR_CODES,
   type ApiErrorCode,
   type ChatRequest,
+  type CreateScenarioRequest,
+  CreateScenarioResponse,
   type ExplainRequest,
   ExplainResponse,
   type FeedbackRequest,
@@ -127,6 +129,13 @@ export function createApi(deviceId: string, base = API_BASE_URL) {
     },
     async feedback(req: FeedbackRequest) {
       return json(await call('/chat/feedback', { method: 'POST', body: req }), FeedbackResponse);
+    },
+    async createScenario(req: CreateScenarioRequest) {
+      const out = await json(
+        await call('/chat/scenario', { method: 'POST', body: req }),
+        CreateScenarioResponse,
+      );
+      return out.scenario;
     },
     async quota() {
       return json(await call('/quota', { method: 'GET' }), QuotaResponse);

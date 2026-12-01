@@ -13,6 +13,7 @@ describe('migration', () => {
     expect(tables).toEqual([
       'chat_messages',
       'chat_sessions',
+      'custom_scenarios',
       'daily_activity',
       'dialogues',
       'notes',

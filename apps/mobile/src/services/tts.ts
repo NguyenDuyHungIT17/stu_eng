@@ -5,18 +5,31 @@ import * as Speech from 'expo-speech';
  * Giọng và tốc độ do người dùng chọn được truyền vào; mặc định en-US, tốc độ 0.9.
  */
 
-export type TtsOptions = { voice?: string | null; rate?: number; pitch?: number };
+export type TtsOptions = {
+  voice?: string | null;
+  rate?: number;
+  pitch?: number;
+  lang?: 'en-US' | 'vi-VN';
+};
 export type EnglishVoice = { id: string; name: string; language: string; quality: string };
 
 export const DEFAULT_RATE = 0.9;
 export const RATES = [0.6, 0.75, 0.9, 1.0] as const;
 
-/** Đọc `text`; dừng câu đang đọc trước đó. `onDone` gọi khi đọc xong, dừng hoặc lỗi. */
+const HAS_VI = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+/** Phát hiện câu tiếng Việt để chọn ngôn ngữ đọc phù hợp khi gia sư giải thích song ngữ. */
+export function detectSpeechLang(text: string): 'vi-VN' | 'en-US' {
+  return HAS_VI.test(text) ? 'vi-VN' : 'en-US';
+}
+
+/** Đọc `text`; tự nhận diện tiếng Việt/Anh nếu không chỉ định `lang`. */
 export function speak(text: string, opts: TtsOptions = {}, onDone?: () => void): void {
+  const lang = opts.lang ?? detectSpeechLang(text);
   Speech.stop();
   Speech.speak(text, {
-    language: 'en-US',
-    voice: opts.voice ?? undefined,
+    language: lang,
+    voice: lang === 'en-US' ? (opts.voice ?? undefined) : undefined,
     rate: opts.rate ?? DEFAULT_RATE,
     pitch: opts.pitch,
     onDone,
