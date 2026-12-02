@@ -30,6 +30,11 @@ import {
 } from '@/db/settings';
 import { getStats } from '@/features/progress/stats';
 import { useFocusQuery } from '@/lib/use-focus-query';
+import {
+  previewLockScreenVocab,
+  stopLockScreenVocabService,
+  syncLockScreenVocab,
+} from '@/services/lockscreen-vocab';
 import { cancelAllReminders, syncReminders } from '@/services/notifications';
 import {
   DEFAULT_PITCH,
@@ -79,6 +84,7 @@ export default function ProfileScreen() {
   const chooseLevel = (next: Level) => {
     setSetting(db, SettingKey.level, next);
     setLevel(next);
+    void syncLockScreenVocab(db);
   };
 
   const chooseGoal = (next: LearningGoal) => {
@@ -89,12 +95,14 @@ export default function ProfileScreen() {
   const chooseRate = (rate: number) => {
     setSetting(db, SettingKey.ttsRate, String(rate));
     setTtsPrefs((p) => ({ ...p, rate }));
+    void syncLockScreenVocab(db);
     speak('How are you doing today?', { voice: ttsPrefs.voice, rate, pitch: ttsPrefs.pitch });
   };
 
   const choosePitch = (pitch: number) => {
     setSetting(db, SettingKey.ttsPitch, String(pitch));
     setTtsPrefs((p) => ({ ...p, pitch }));
+    void syncLockScreenVocab(db);
     speak('Hello! Nice to meet you.', { voice: ttsPrefs.voice, rate: ttsPrefs.rate, pitch });
   };
 
@@ -140,6 +148,7 @@ export default function ProfileScreen() {
           style: 'destructive',
           onPress: () => {
             void cancelAllReminders();
+            void stopLockScreenVocabService();
             resetAllData(db);
             theme.setMode('system');
             router.replace('/onboarding');
@@ -367,6 +376,20 @@ export default function ProfileScreen() {
             Chưa có quyền gửi thông báo. Hãy bật trong Cài đặt của máy.
           </Text>
         ) : null}
+      </Card>
+
+      <Text style={[styles.section, { color: c.text }]}>Từ vựng màn hình khóa</Text>
+      <Card>
+        <Text style={{ color: c.muted, fontSize: 13, lineHeight: 19 }}>
+          Hiển thị thẻ từ vựng khi bật sáng màn hình và tự thêm từ mới bạn muốn học.
+        </Text>
+        <Row>
+          <OutlineButton
+            title="📖 Mở kho từ & cài đặt"
+            onPress={() => router.push('/(tabs)/vocab')}
+          />
+          <OutlineButton title="👀 Xem thử ngay" onPress={() => void previewLockScreenVocab(db)} />
+        </Row>
       </Card>
 
       <Text style={[styles.section, { color: c.text }]}>Dữ liệu</Text>

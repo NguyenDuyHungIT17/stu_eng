@@ -19,6 +19,9 @@ export const SettingKey = {
   onboardingDone: 'onboarding_done',
   learningGoal: 'learning_goal',
   themeMode: 'theme_mode',
+  lockscreenEnabled: 'lockscreen_enabled',
+  lockscreenSource: 'lockscreen_source',
+  lockscreenHideMeaning: 'lockscreen_hide_meaning',
 } as const;
 export type SettingKey = (typeof SettingKey)[keyof typeof SettingKey];
 
@@ -146,4 +149,41 @@ export type ThemeMode = (typeof THEME_MODES)[number]['id'];
 export function getThemeMode(db: Db): ThemeMode {
   const v = getSetting(db, SettingKey.themeMode);
   return v === 'light' || v === 'dark' || v === 'system' ? v : 'system';
+}
+
+export const LOCKSCREEN_SOURCES = [
+  { id: 'mixed', label: 'Từ của tôi + theo trình độ' },
+  { id: 'custom', label: 'Chỉ từ tôi tự thêm' },
+  { id: 'level', label: 'Theo trình độ hiện tại' },
+  { id: 'all', label: 'Toàn bộ kho từ' },
+] as const;
+export type LockScreenSource = (typeof LOCKSCREEN_SOURCES)[number]['id'];
+
+export type LockScreenPrefs = {
+  enabled: boolean;
+  source: LockScreenSource;
+  hideMeaning: boolean;
+};
+
+export const DEFAULT_LOCKSCREEN: LockScreenPrefs = {
+  enabled: false,
+  source: 'mixed',
+  hideMeaning: false,
+};
+
+export function getLockScreenPrefs(db: Db): LockScreenPrefs {
+  const enabled = getSetting(db, SettingKey.lockscreenEnabled) === '1';
+  const rawSource = getSetting(db, SettingKey.lockscreenSource);
+  const source: LockScreenSource =
+    rawSource === 'custom' || rawSource === 'level' || rawSource === 'all' || rawSource === 'mixed'
+      ? rawSource
+      : DEFAULT_LOCKSCREEN.source;
+  const hideMeaning = getSetting(db, SettingKey.lockscreenHideMeaning) === '1';
+  return { enabled, source, hideMeaning };
+}
+
+export function setLockScreenPrefs(db: Db, prefs: LockScreenPrefs): void {
+  setSetting(db, SettingKey.lockscreenEnabled, prefs.enabled ? '1' : '0');
+  setSetting(db, SettingKey.lockscreenSource, prefs.source);
+  setSetting(db, SettingKey.lockscreenHideMeaning, prefs.hideMeaning ? '1' : '0');
 }

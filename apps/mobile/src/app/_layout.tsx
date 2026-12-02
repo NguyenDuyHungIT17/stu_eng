@@ -1,9 +1,17 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { type ReactNode, useEffect } from 'react';
+import { AppState } from 'react-native';
 import { ThemePreferenceProvider, useThemePreference } from '@/components/theme';
 import { DbProvider, useDb } from '@/db/client';
-import { getThemeMode, hasOnboardingDone, SettingKey, setSetting } from '@/db/settings';
+import {
+  getLockScreenPrefs,
+  getThemeMode,
+  hasOnboardingDone,
+  SettingKey,
+  setSetting,
+} from '@/db/settings';
+import { importPendingLockScreenNotes, syncLockScreenVocab } from '@/services/lockscreen-vocab';
 import { syncReminders } from '@/services/notifications';
 import { listEnglishVoices } from '@/services/tts';
 
@@ -12,6 +20,23 @@ function ReminderSync() {
   const db = useDb();
   useEffect(() => {
     if (hasOnboardingDone(db)) void syncReminders(db, { ask: true });
+  }, [db]);
+  return null;
+}
+
+/** Đồng bộ thẻ màn hình khóa và nhập các từ người dùng đã bấm lưu vào Sổ tay. */
+function LockScreenSync() {
+  const db = useDb();
+  useEffect(() => {
+    const syncNow = () => {
+      void importPendingLockScreenNotes(db);
+      if (getLockScreenPrefs(db).enabled) void syncLockScreenVocab(db);
+    };
+    syncNow();
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') syncNow();
+    });
+    return () => sub.remove();
   }, [db]);
   return null;
 }
@@ -63,6 +88,7 @@ export default function RootLayout() {
     <DbProvider>
       <ThemedShell>
         <ReminderSync />
+        <LockScreenSync />
         <OnboardingGate />
         <Stack
           screenOptions={{ headerTitleStyle: { fontWeight: '800' }, headerShadowVisible: false }}

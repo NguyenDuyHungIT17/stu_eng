@@ -10,7 +10,8 @@ function TabIcon({ glyph, focused }: { glyph: string; focused: boolean }) {
 
 const TABS = [
   { name: 'index', title: 'Hội thoại', glyph: '🏡' },
-  { name: 'chat', title: 'Nói với AI', glyph: '💬' },
+  { name: 'vocab', title: 'Từ vựng', glyph: '📖' },
+  { name: 'chat', title: 'Nói AI', glyph: '💬' },
   { name: 'notes', title: 'Sổ tay', glyph: '📒' },
   { name: 'settings', title: 'Hồ sơ', glyph: '✨' },
 ] as const;
@@ -27,7 +28,7 @@ export default function TabsLayout() {
           headerShown: false,
           tabBarActiveTintColor: c.primary,
           tabBarInactiveTintColor: c.muted,
-          tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+          tabBarLabelStyle: { fontSize: 11, fontWeight: '700' },
           tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.border, borderTopWidth: 2 },
         }}
       >

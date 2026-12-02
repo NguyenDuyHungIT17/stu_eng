@@ -1,7 +1,14 @@
 import { reviewCards } from '@/db/schema';
 import { seedContent } from '@/db/seed';
 import { createTestDb } from '@/db/test-db';
-import { listPhrasesByTopic, listTopics } from './repository';
+import {
+  CUSTOM_TOPIC_ID,
+  createCustomPhrase,
+  deleteCustomPhrase,
+  listPhrasesByTopic,
+  listTopics,
+  listVocabEntries,
+} from './repository';
 
 function setup() {
   const db = createTestDb();
@@ -53,5 +60,38 @@ describe('vocab repository', () => {
     );
     expect(listPhrasesByTopic(db, 'a-topic').map((p) => p.id)).toEqual(['p2']);
     expect(listTopics(db).map((x) => x.id)).toEqual(['a-topic']);
+  });
+
+  it('tạo, tìm kiếm và xóa từ vựng tự thêm không ảnh hưởng chủ đề gốc', () => {
+    const db = setup();
+    const added = createCustomPhrase(
+      db,
+      {
+        text: 'deadline',
+        ipa: 'ˈded.laɪn',
+        meaningVi: 'hạn chót',
+        example: 'The deadline is tomorrow.',
+        level: 'B1',
+      },
+      100,
+    );
+    expect(added.isCustom).toBe(true);
+    expect(added.topicId).toBe(CUSTOM_TOPIC_ID);
+
+    // Không làm xuất hiện chủ đề rác trong listTopics
+    expect(listTopics(db).map((t) => t.id)).toEqual(['a-topic', 'b-topic', 'empty']);
+
+    const all = listVocabEntries(db);
+    expect(all[0]?.id).toBe(added.id);
+    expect(listVocabEntries(db, { onlyCustom: true })).toHaveLength(1);
+    expect(listVocabEntries(db, { query: 'han chot' }).map((p) => p.id)).toEqual([added.id]);
+
+    // Không xóa nhầm từ đóng gói
+    deleteCustomPhrase(db, 'p1');
+    expect(listVocabEntries(db).some((p) => p.id === 'p1')).toBe(true);
+
+    // Xóa đúng từ tự thêm
+    deleteCustomPhrase(db, added.id);
+    expect(listVocabEntries(db, { onlyCustom: true })).toHaveLength(0);
   });
 });

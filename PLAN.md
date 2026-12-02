@@ -544,6 +544,7 @@ Mỗi ngày làm việc thêm một mục: đã làm gì, còn dở gì (ghi rõ
 - Bong bóng note nhanh (`components/quick-note-bubble.tsx`): nút nổi `📝` trên các tab (trừ tab `notes`), màn chủ đề và màn nói AI, cho phép chọn tag nhanh, gõ hoặc nói tiếng Việt để lưu thẳng vào Sổ tay.
 - Chạm mic để bắt đầu & chạm lại để kết thúc (`manualStop` trong `stt.ts` & `use-speech-input.ts`): bật `continuous: true`, tăng ngưỡng im lặng trên Android và tự nối kết quả khi ngắt giữa chừng cho tới khi người dùng chạm `■`.
 - Đa dạng giọng nam/nữ & hạn chế phụ thuộc giọng Google (`tts.ts`, `use-tts.ts`, `settings.ts`, `settings.tsx`): thêm preset giọng nam/nữ (US/UK/AU/năng động), chọn cao độ (`SettingKey.ttsPitch`), ưu tiên engine ngoài Google lên đầu danh sách, kèm nút tải lại danh sách và mở cài đặt TTS của máy.
+- Từ vựng & thẻ học trên màn hình khóa (`(tabs)/vocab.tsx`, `features/vocab/repository.ts`, `services/lockscreen-vocab.ts`, `plugins/with-lockscreen-vocab.js`): thêm kho từ tự nhập (`isCustom = true`), chọn nguồn từ & chế độ ẩn nghĩa, chạy service nền (`LockScreenVocabService`) hiển thị thông báo tương tác (`🔊 Đọc`, `Từ tiếp →`) và màn hình flashcard khi bật sáng máy (`LockScreenVocabActivity`) hỗ trợ lưu thẳng về Sổ tay.
 
 ---
 

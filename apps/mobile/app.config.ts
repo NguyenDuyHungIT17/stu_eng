@@ -47,6 +47,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       },
     ],
     './plugins/with-release-signing',
+    './plugins/with-lockscreen-vocab',
   ],
   experiments: {
     typedRoutes: true,

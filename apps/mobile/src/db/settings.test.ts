@@ -2,11 +2,13 @@ import {
   DEFAULT_DAILY_MINUTES_GOAL,
   DEFAULT_DAILY_NEW_LIMIT,
   DEFAULT_LEVEL,
+  DEFAULT_LOCKSCREEN,
   DEFAULT_REMINDER,
   getDailyMinutesGoal,
   getDailyNewLimit,
   getLearningGoal,
   getLevel,
+  getLockScreenPrefs,
   getReminderPrefs,
   getSetting,
   getThemeMode,
@@ -14,6 +16,7 @@ import {
   hasOnboardingDone,
   hasPrivacyAck,
   SettingKey,
+  setLockScreenPrefs,
   setOnboardingDone,
   setPrivacyAck,
   setReminderPrefs,
@@ -86,5 +89,18 @@ describe('settings', () => {
     expect(hasOnboardingDone(db)).toBe(true);
     expect(getLearningGoal(db)).toBe('work');
     expect(getThemeMode(db)).toBe('dark');
+  });
+
+  it('màn hình khóa: mặc định, lưu và đọc lại cài đặt', () => {
+    const db = createTestDb();
+    expect(getLockScreenPrefs(db)).toEqual(DEFAULT_LOCKSCREEN);
+    setLockScreenPrefs(db, { enabled: true, source: 'custom', hideMeaning: true });
+    expect(getLockScreenPrefs(db)).toEqual({
+      enabled: true,
+      source: 'custom',
+      hideMeaning: true,
+    });
+    setSetting(db, SettingKey.lockscreenSource, 'invalid');
+    expect(getLockScreenPrefs(db).source).toBe('mixed');
   });
 });
