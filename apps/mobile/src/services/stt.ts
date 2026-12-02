@@ -2,15 +2,14 @@ import { ExpoSpeechRecognitionModule } from 'expo-speech-recognition';
 
 /**
  * Dịch vụ nhận diện giọng nói trên thiết bị (S3b-01, TK §6.2).
- * Gom toàn bộ kiểm tra khả dụng, xin quyền micro và ánh xạ lỗi để dùng chung cho
- * màn luyện nói bài học và màn hội thoại AI.
+ * Hỗ trợ `manualStop` (chạm để nói → chạm lần nữa để xong, không tự ngắt khi ngừng nghĩ).
  */
 
 export type SttErrorResult = { message: string; fallbackToTyping: boolean };
 
 const STT_ERRORS: Record<string, SttErrorResult> = {
   'not-allowed': {
-    message: 'Chưa có quyền dùng micro. Hãy cho phép trong Cài đặt của máy.',
+    message: 'Chưa có quyền micro. Hãy bật trong Cài đặt của máy.',
     fallbackToTyping: true,
   },
   'service-not-allowed': {
@@ -18,11 +17,11 @@ const STT_ERRORS: Record<string, SttErrorResult> = {
     fallbackToTyping: true,
   },
   'no-speech': {
-    message: 'Không nghe thấy gì. Hãy nói to và rõ hơn nhé.',
+    message: 'Chưa nghe thấy gì. Thử nói gần mic hơn nhé.',
     fallbackToTyping: false,
   },
   'speech-timeout': {
-    message: 'Không nghe thấy gì. Hãy nói to và rõ hơn nhé.',
+    message: 'Chưa nghe thấy gì. Thử nói gần mic hơn nhé.',
     fallbackToTyping: false,
   },
   network: {
@@ -75,18 +74,39 @@ export async function requestMicPermission(): Promise<MicPermission> {
 
 export type StartSttResult = { ok: true } | { ok: false; denied: boolean; message: string };
 
-/** Xin quyền (nếu chưa có) và bắt đầu nghe một câu tiếng Anh. */
-export async function startStt(lang = 'en-US'): Promise<StartSttResult> {
+export type StartSttOptions = {
+  /** Giữ mic mở liên tục cho tới khi người dùng chạm dừng (tránh ngắt khi đang nghĩ). */
+  manualStop?: boolean;
+};
+
+/** Xin quyền (nếu chưa có) và bắt đầu nghe một câu nói. */
+export async function startStt(
+  lang = 'en-US',
+  opts: StartSttOptions = {},
+): Promise<StartSttResult> {
   try {
     const perm = await requestMicPermission();
     if (!perm.granted) {
       return {
         ok: false,
         denied: true,
-        message: STT_ERRORS['not-allowed']?.message ?? 'Chưa có quyền dùng micro.',
+        message: STT_ERRORS['not-allowed']?.message ?? 'Chưa có quyền micro.',
       };
     }
-    ExpoSpeechRecognitionModule.start({ lang, interimResults: true, continuous: false });
+    const manual = Boolean(opts.manualStop);
+    ExpoSpeechRecognitionModule.start({
+      lang,
+      interimResults: true,
+      continuous: manual,
+      ...(manual
+        ? {
+            androidIntentOptions: {
+              EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS: 30_000,
+              EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS: 15_000,
+            },
+          }
+        : {}),
+    });
     return { ok: true };
   } catch (e) {
     return { ok: false, denied: false, message: `Không bật được micro: ${String(e)}` };

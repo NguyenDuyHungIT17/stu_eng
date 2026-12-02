@@ -10,6 +10,7 @@ export const SettingKey = {
   dailyNewLimit: 'daily_new_limit',
   ttsVoice: 'tts_voice',
   ttsRate: 'tts_rate',
+  ttsPitch: 'tts_pitch',
   dailyMinutesGoal: 'daily_minutes_goal',
   reminderEnabled: 'reminder_enabled',
   reminderTime: 'reminder_time',
@@ -67,12 +68,18 @@ export function getLevel(db: Db): Level {
   return (LEVELS as readonly string[]).includes(v ?? '') ? (v as Level) : DEFAULT_LEVEL;
 }
 
-/** Giọng và tốc độ TTS người dùng đã chọn (null = mặc định của máy). */
-export function getTtsPrefs(db: Db): { voice: string | null; rate: number | undefined } {
+/** Giọng, tốc độ và cao độ TTS người dùng đã chọn. */
+export function getTtsPrefs(db: Db): {
+  voice: string | null;
+  rate: number | undefined;
+  pitch: number | undefined;
+} {
   const rate = Number(getSetting(db, SettingKey.ttsRate));
+  const pitch = Number(getSetting(db, SettingKey.ttsPitch));
   return {
-    voice: getSetting(db, SettingKey.ttsVoice),
+    voice: getSetting(db, SettingKey.ttsVoice) || null,
     rate: Number.isFinite(rate) && rate > 0 ? rate : undefined,
+    pitch: Number.isFinite(pitch) && pitch > 0 ? pitch : undefined,
   };
 }
 

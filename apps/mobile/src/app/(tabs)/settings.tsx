@@ -2,7 +2,7 @@ import { LEVELS, type Level } from '@app/shared';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 import { Button } from '@/components/button';
 import { Screen, Title } from '@/components/screen';
 import { useColors, useThemePreference } from '@/components/theme';
@@ -32,17 +32,23 @@ import { getStats } from '@/features/progress/stats';
 import { useFocusQuery } from '@/lib/use-focus-query';
 import { cancelAllReminders, syncReminders } from '@/services/notifications';
 import {
+  DEFAULT_PITCH,
   DEFAULT_RATE,
   type EnglishVoice,
   listEnglishVoices,
+  PITCH_CHOICES,
+  pickVoiceForPreset,
   RATES,
+  refreshEnglishVoices,
   speak,
   stop,
+  VOICE_PRESETS,
+  type VoicePreset,
 } from '@/services/tts';
 
 /**
- * Hồ sơ & Cài đặt đầy đủ (FR-P-02..04, FR-U-01, FR-U-05):
- * thống kê, trình độ, mục tiêu, giọng/tốc độ đọc, sáng/tối, nhắc học, xóa toàn bộ dữ liệu.
+ * Hồ sơ & Cài đặt (FR-P-02..04, FR-U-01, FR-U-05):
+ * thống kê, trình độ, mục tiêu, giọng Nam/Nữ/vùng miền + engine TTS, sáng/tối, nhắc học, xóa dữ liệu.
  */
 export default function ProfileScreen() {
   const db = useDb();
@@ -83,14 +89,38 @@ export default function ProfileScreen() {
   const chooseRate = (rate: number) => {
     setSetting(db, SettingKey.ttsRate, String(rate));
     setTtsPrefs((p) => ({ ...p, rate }));
-    speak('How are you doing today?', { voice: ttsPrefs.voice, rate });
+    speak('How are you doing today?', { voice: ttsPrefs.voice, rate, pitch: ttsPrefs.pitch });
+  };
+
+  const choosePitch = (pitch: number) => {
+    setSetting(db, SettingKey.ttsPitch, String(pitch));
+    setTtsPrefs((p) => ({ ...p, pitch }));
+    speak('Hello! Nice to meet you.', { voice: ttsPrefs.voice, rate: ttsPrefs.rate, pitch });
   };
 
   const chooseVoice = (voiceId: string | null) => {
-    if (voiceId) setSetting(db, SettingKey.ttsVoice, voiceId);
-    else setSetting(db, SettingKey.ttsVoice, '');
+    setSetting(db, SettingKey.ttsVoice, voiceId ?? '');
     setTtsPrefs((p) => ({ ...p, voice: voiceId }));
-    speak('Nice to meet you!', { voice: voiceId, rate: ttsPrefs.rate });
+    speak('Nice to meet you!', { voice: voiceId, rate: ttsPrefs.rate, pitch: ttsPrefs.pitch });
+  };
+
+  const applyPreset = (preset: VoicePreset) => {
+    const picked = pickVoiceForPreset(voices, preset);
+    const voiceId = picked?.id ?? null;
+    setSetting(db, SettingKey.ttsVoice, voiceId ?? '');
+    setSetting(db, SettingKey.ttsPitch, String(preset.pitch));
+    setSetting(db, SettingKey.ttsRate, String(preset.rate));
+    setTtsPrefs({ voice: voiceId, pitch: preset.pitch, rate: preset.rate });
+    speak('Hi! Let us practice speaking English together.', {
+      voice: voiceId,
+      pitch: preset.pitch,
+      rate: preset.rate,
+    });
+  };
+
+  const reloadVoices = async () => {
+    const list = await refreshEnglishVoices();
+    setVoices(list);
   };
 
   const updateReminder = (next: ReminderPrefs) => {
@@ -102,7 +132,7 @@ export default function ProfileScreen() {
   const confirmReset = () => {
     Alert.alert(
       'Xóa toàn bộ dữ liệu học?',
-      'Mọi tiến độ ôn tập, ghi chú, chuỗi ngày học và lịch sử trò chuyện AI trên máy sẽ bị xóa vĩnh viễn.',
+      'Mọi tiến độ ôn tập, ghi chú, chuỗi ngày học và lịch sử AI trên máy sẽ bị xóa.',
       [
         { text: 'Hủy', style: 'cancel' },
         {
@@ -129,11 +159,12 @@ export default function ProfileScreen() {
     : [];
 
   const activeRate = ttsPrefs.rate ?? DEFAULT_RATE;
-  const activeVoiceName = voices.find((v) => v.id === ttsPrefs.voice)?.name ?? 'Mặc định của máy';
+  const activePitch = ttsPrefs.pitch ?? DEFAULT_PITCH;
+  const activeVoiceLabel = voices.find((v) => v.id === ttsPrefs.voice)?.label ?? 'Mặc định của máy';
 
   return (
     <Screen tab>
-      <Title>Hồ sơ</Title>
+      <Title>Hồ sơ ✨</Title>
       {stats ? (
         <View style={styles.grid}>
           {tiles.map((t) => (
@@ -147,13 +178,13 @@ export default function ProfileScreen() {
         </View>
       ) : (
         <Card>
-          <Text style={{ color: c.muted }}>Đang tải thống kê học tập…</Text>
+          <Text style={{ color: c.muted }}>Đang tải thống kê…</Text>
         </Card>
       )}
 
       <Text style={[styles.section, { color: c.text }]}>Trình độ & mục tiêu</Text>
       <Card>
-        <Text style={[styles.label, { color: c.text }]}>Trình độ của bạn</Text>
+        <Text style={[styles.label, { color: c.text }]}>Trình độ</Text>
         <Row>
           {LEVELS.map((lv) => (
             <OutlineButton
@@ -211,7 +242,31 @@ export default function ProfileScreen() {
 
       <Text style={[styles.section, { color: c.text }]}>Giọng đọc & giao diện</Text>
       <Card>
-        <Text style={[styles.label, { color: c.text }]}>Tốc độ đọc tiếng Anh</Text>
+        <Text style={[styles.label, { color: c.text }]}>Chọn nhanh kiểu giọng (Nam / Nữ)</Text>
+        <Row>
+          {VOICE_PRESETS.map((p) => (
+            <OutlineButton
+              key={p.id}
+              title={p.label}
+              selected={Math.abs(activePitch - p.pitch) < 0.03}
+              onPress={() => applyPreset(p)}
+            />
+          ))}
+        </Row>
+
+        <Text style={[styles.label, { color: c.text, marginTop: 6 }]}>Cao độ giọng</Text>
+        <Row>
+          {PITCH_CHOICES.map((p) => (
+            <OutlineButton
+              key={p.label}
+              title={p.label}
+              selected={Math.abs(activePitch - p.value) < 0.03}
+              onPress={() => choosePitch(p.value)}
+            />
+          ))}
+        </Row>
+
+        <Text style={[styles.label, { color: c.text, marginTop: 6 }]}>Tốc độ đọc</Text>
         <Row>
           {RATES.map((r) => (
             <OutlineButton
@@ -222,18 +277,23 @@ export default function ProfileScreen() {
             />
           ))}
         </Row>
+
         <Text style={[styles.label, { color: c.text, marginTop: 6 }]}>
-          Giọng đọc: {activeVoiceName}
+          Giọng trên máy: {activeVoiceLabel}
         </Text>
         <Row>
           <OutlineButton
-            title={showVoices ? 'Ẩn danh sách giọng' : `Chọn giọng (${voices.length})`}
+            title={showVoices ? 'Ẩn danh sách' : `Tất cả giọng (${voices.length})`}
             onPress={() => setShowVoices((v) => !v)}
           />
           <OutlineButton
             title="🔊 Nghe thử"
             onPress={() =>
-              speak('Hello! Nice to meet you.', { voice: ttsPrefs.voice, rate: ttsPrefs.rate })
+              speak('Hello! Nice to meet you.', {
+                voice: ttsPrefs.voice,
+                rate: ttsPrefs.rate,
+                pitch: ttsPrefs.pitch,
+              })
             }
           />
         </Row>
@@ -244,14 +304,25 @@ export default function ProfileScreen() {
               selected={!ttsPrefs.voice}
               onPress={() => chooseVoice(null)}
             />
-            {voices.slice(0, 8).map((v) => (
+            {voices.map((v) => (
               <OutlineButton
                 key={v.id}
-                title={`${v.name} (${v.language})`}
+                title={v.label}
                 selected={ttsPrefs.voice === v.id}
                 onPress={() => chooseVoice(v.id)}
               />
             ))}
+            <Text style={{ color: c.muted, fontSize: 12, lineHeight: 18 }}>
+              Muốn dùng giọng ngoài Google (Samsung TTS, Sherpa-ONNX…): cài bộ giọng trên Android
+              rồi đặt làm Engine TTS mặc định trong Cài đặt máy, sau đó bấm tải lại.
+            </Text>
+            <Row>
+              <OutlineButton
+                title="Mở cài đặt TTS máy"
+                onPress={() => void Linking.openSettings()}
+              />
+              <OutlineButton title="↻ Tải lại giọng" onPress={() => void reloadVoices()} />
+            </Row>
           </View>
         ) : null}
 
@@ -295,9 +366,7 @@ export default function ProfileScreen() {
           <Text style={{ color: c.danger }}>
             Chưa có quyền gửi thông báo. Hãy bật trong Cài đặt của máy.
           </Text>
-        ) : (
-          <Text style={{ color: c.muted }}>Hôm nào học xong rồi thì app sẽ không nhắc nữa.</Text>
-        )}
+        ) : null}
       </Card>
 
       <Text style={[styles.section, { color: c.text }]}>Dữ liệu</Text>
@@ -309,7 +378,7 @@ export default function ProfileScreen() {
         accessibilityLabel="Thông tin phiên bản. Nhấn giữ để mở trang kiểm tra kỹ thuật"
         onLongPress={() => router.push('/dev/spikes')}
       >
-        <Text style={{ color: c.muted, textAlign: 'center', marginTop: 12 }}>
+        <Text style={{ color: c.muted, textAlign: 'center', marginTop: 12, marginBottom: 60 }}>
           Phiên bản {Constants.expoConfig?.version ?? '?'}
         </Text>
       </Pressable>

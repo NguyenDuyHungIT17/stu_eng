@@ -35,7 +35,7 @@ describe('settings', () => {
     expect(getLevel(db)).toBe(DEFAULT_LEVEL);
     expect(getDailyNewLimit(db)).toBe(DEFAULT_DAILY_NEW_LIMIT);
     expect(getDailyMinutesGoal(db)).toBe(DEFAULT_DAILY_MINUTES_GOAL);
-    expect(getTtsPrefs(db)).toEqual({ voice: null, rate: undefined });
+    expect(getTtsPrefs(db)).toEqual({ voice: null, rate: undefined, pitch: undefined });
     setSetting(db, SettingKey.level, 'C9');
     setSetting(db, SettingKey.dailyNewLimit, '-3');
     setSetting(db, SettingKey.ttsRate, 'abc');
@@ -51,10 +51,11 @@ describe('settings', () => {
     setSetting(db, SettingKey.dailyMinutesGoal, '20');
     setSetting(db, SettingKey.ttsVoice, 'en-us-x-sfg');
     setSetting(db, SettingKey.ttsRate, '0.75');
+    setSetting(db, SettingKey.ttsPitch, '0.78');
     expect(getLevel(db)).toBe('A1');
     expect(getDailyNewLimit(db)).toBe(5);
     expect(getDailyMinutesGoal(db)).toBe(20);
-    expect(getTtsPrefs(db)).toEqual({ voice: 'en-us-x-sfg', rate: 0.75 });
+    expect(getTtsPrefs(db)).toEqual({ voice: 'en-us-x-sfg', rate: 0.75, pitch: 0.78 });
   });
 
   it('nhắc học: mặc định, lưu/đọc lại, giờ hỏng thì dùng mặc định', () => {

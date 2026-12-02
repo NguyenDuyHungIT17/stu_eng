@@ -54,7 +54,7 @@ describe('services/stt', () => {
     expect(mockMod.start).not.toHaveBeenCalled();
   });
 
-  it('bắt đầu và dừng STT khi có quyền', async () => {
+  it('bắt đầu và dừng STT khi có quyền; hỗ trợ manualStop', async () => {
     const res = await startStt('en-US');
     expect(res).toEqual({ ok: true });
     expect(mockMod.start).toHaveBeenCalledWith({
@@ -62,6 +62,15 @@ describe('services/stt', () => {
       interimResults: true,
       continuous: false,
     });
+
+    await startStt('vi-VN', { manualStop: true });
+    expect(mockMod.start).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lang: 'vi-VN',
+        interimResults: true,
+        continuous: true,
+      }),
+    );
     stopStt();
     expect(mockMod.stop).toHaveBeenCalled();
   });

@@ -33,6 +33,19 @@ import { isSpeechInputAvailable, useSpeechInput } from '@/services/use-speech-in
 
 const TOPIC_IDEAS = ['⚽ Đá bóng', '🎮 Chơi game', '☕ Quán quen', '🍜 Ẩm thực', '✈️ Du lịch'];
 
+const SCENARIO_ICONS: Record<string, string> = {
+  'meet-colleague': '👋',
+  'coffee-shop': '☕',
+  'ask-directions': '🗺️',
+  'restaurant-order': '🍝',
+  'hotel-checkin': '🏨',
+  'shopping-return': '🛍️',
+  'doctor-visit': '🩺',
+  'job-interview': '💼',
+  'team-standup': '💻',
+  'reschedule-meeting': '📅',
+};
+
 /** Nói với AI: kịch bản có sẵn + nút tạo hội thoại theo sở thích (FR-A-02, FR-A-07, FR-A-09). */
 export default function ChatListScreen() {
   const db = useDb();
@@ -139,7 +152,9 @@ export default function ChatListScreen() {
               ]}
             >
               <View style={styles.cardTop}>
-                <Text style={{ fontSize: 24 }}>{isCustom ? '🌟' : '🐥'}</Text>
+                <Text style={{ fontSize: 22 }}>
+                  {isCustom ? '🌟' : (SCENARIO_ICONS[s.id] ?? '💬')}
+                </Text>
                 <Text style={[styles.cardTitle, { color: c.text }]} numberOfLines={1}>
                   {s.title}
                 </Text>
@@ -269,7 +284,11 @@ function CreateScenarioModal({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Nói chủ đề bằng tiếng Việt"
-                onPress={() => (speech.listening ? speech.stop() : void speech.start('vi-VN'))}
+                onPress={() =>
+                  speech.listening
+                    ? speech.stop()
+                    : void speech.start('vi-VN', { manualStop: true })
+                }
                 style={[
                   styles.micMini,
                   { backgroundColor: speech.listening ? c.accent : c.primarySoft },
@@ -325,7 +344,7 @@ function CreateScenarioModal({
 }
 
 const styles = StyleSheet.create({
-  content: { padding: 16, gap: 10, paddingBottom: 32 },
+  content: { padding: 14, gap: 9, paddingBottom: 88 },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -22,8 +22,8 @@ export function PrivacyModal({
         <View style={[styles.dialog, { backgroundColor: c.surface }, cardShadow(c)]}>
           <Text style={[styles.dialogTitle, { color: c.text }]}>🔒 Lưu ý nhỏ trước khi nói</Text>
           <Text style={{ color: c.text, lineHeight: 21 }}>
-            • Giọng nói xử lý ngay trên máy (không gửi file ghi âm).{'\n'}• Nội dung chữ gửi tới AI
-            bên thứ ba để phản hồi — đừng nhập thông tin cá nhân nhạy cảm nhé.
+            • Giọng nói xử lý ngay trên máy.{'\n'}• Chỉ chữ được gửi tới AI — đừng nhập thông tin cá
+            nhân nhạy cảm.
           </Text>
           <View style={styles.dialogActions}>
             <Button title="Tôi hiểu, bắt đầu" onPress={onAccept} />
@@ -52,8 +52,8 @@ export function MicRationaleModal({
         <View style={[styles.dialog, { backgroundColor: c.surface }, cardShadow(c)]}>
           <Text style={[styles.dialogTitle, { color: c.text }]}>🎙️ Mở micro nhé?</Text>
           <Text style={{ color: c.text, lineHeight: 21 }}>
-            Micro giúp bạn nói chuyện trực tiếp với AI (xử lý trên máy). Nếu chưa muốn, bạn vẫn gõ
-            chữ bình thường.
+            Micro giúp bạn nói trực tiếp với AI (xử lý trên máy). Nếu chưa muốn, bạn vẫn gõ chữ bình
+            thường.
           </Text>
           <View style={styles.dialogActions}>
             <Button title="Cho phép micro" onPress={onAllow} />
@@ -66,8 +66,9 @@ export function MicRationaleModal({
 }
 
 /**
- * Thanh điều khiển giọng nói ↔ gõ chữ gọn, dễ thương (S3b-06..S3b-08):
- * hỗ trợ chuyển nhanh ngôn ngữ nói `en-US` (giao tiếp) ↔ `vi-VN` (hỏi thầy/cô 1-1).
+ * Thanh điều khiển giọng nói gọn nhẹ:
+ * - Chạm mic để bắt đầu → thoải mái suy nghĩ không bị ngắt → chạm lại ■ để gửi.
+ * - Đổi nhanh `🇬🇧 Tiếng Anh` ↔ `🇻🇳 Hỏi thầy/cô`.
  */
 export function VoiceControlBar({
   mode,
@@ -109,17 +110,6 @@ export function VoiceControlBar({
   const disabled = !online || outOfQuota || busy;
   const askingVi = speechLang === 'vi-VN';
 
-  const statusText =
-    mode === 'listening'
-      ? `${askingVi ? '🇻🇳' : '🎙️'} ${interim || 'Đang nghe…'}`
-      : mode === 'thinking'
-        ? '💭 AI đang nghĩ…'
-        : mode === 'speaking'
-          ? '🔊 AI đang nói…'
-          : askingVi
-            ? 'Hỏi thầy/cô bằng tiếng Việt'
-            : 'Chạm mic để nói tiếng Anh';
-
   return (
     <View
       style={[
@@ -129,7 +119,7 @@ export function VoiceControlBar({
       ]}
     >
       {!online ? (
-        <Text style={{ color: c.accent, textAlign: 'center', fontWeight: '700', fontSize: 13 }}>
+        <Text style={{ color: c.accent, textAlign: 'center', fontWeight: '700', fontSize: 12 }}>
           📶 Cần mạng để nói với AI
         </Text>
       ) : null}
@@ -138,11 +128,26 @@ export function VoiceControlBar({
         <Text style={{ color: c.danger, fontSize: 12, textAlign: 'center' }}>{notice}</Text>
       ) : null}
 
+      {mode === 'listening' ? (
+        <View style={[styles.liveBox, { backgroundColor: c.bg }]}>
+          <Text style={{ color: c.text, fontSize: 14, fontStyle: interim ? 'normal' : 'italic' }}>
+            {interim ||
+              (askingVi
+                ? 'Đang nghe tiếng Việt… chạm ■ để gửi'
+                : 'Đang nghe… nghĩ xong chạm ■ để gửi')}
+          </Text>
+        </View>
+      ) : mode === 'thinking' ? (
+        <Text style={{ color: c.muted, textAlign: 'center', fontSize: 13, fontWeight: '600' }}>
+          💭 AI đang nghĩ…
+        </Text>
+      ) : null}
+
       {canSpeak && mode !== 'listening' ? (
         <View style={styles.langRow}>
           {[
-            { lang: 'en-US' as const, label: '🇬🇧 Nói tiếng Anh' },
-            { lang: 'vi-VN' as const, label: '🇻🇳 Hỏi thầy/cô' },
+            { lang: 'en-US' as const, label: '🇬🇧 Tiếng Anh' },
+            { lang: 'vi-VN' as const, label: '🇻🇳 Hỏi bằng tiếng Việt' },
           ].map((opt) => {
             const on = speechLang === opt.lang;
             return (
@@ -195,7 +200,7 @@ export function VoiceControlBar({
                 },
               ]}
             >
-              <Text style={{ fontSize: 19 }}>🎙️</Text>
+              <Text style={{ fontSize: 18 }}>🎙️</Text>
             </Pressable>
           ) : null}
           <TextInput
@@ -220,73 +225,60 @@ export function VoiceControlBar({
               { backgroundColor: c.primary, opacity: disabled || !input.trim() ? 0.4 : 1 },
             ]}
           >
-            <Text style={{ color: c.onPrimary, fontSize: 18, fontWeight: '700' }}>➤</Text>
+            <Text style={{ color: c.onPrimary, fontSize: 17, fontWeight: '700' }}>➤</Text>
           </Pressable>
         </View>
       ) : (
-        <View style={styles.voiceWrap}>
-          <Text
-            style={{
-              color: mode === 'listening' ? c.text : c.muted,
-              fontStyle: mode === 'listening' ? 'italic' : 'normal',
-              textAlign: 'center',
-              fontSize: 13,
-              fontWeight: '600',
-            }}
+        <View style={styles.voiceRow}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Chuyển sang gõ chữ"
+            disabled={busy}
+            onPress={onToggleTyping}
+            style={[styles.sideBtn, { backgroundColor: c.bg, opacity: busy ? 0.5 : 1 }]}
           >
-            {statusText}
-          </Text>
-          <View style={styles.voiceRow}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Chuyển sang gõ chữ"
-              disabled={busy}
-              onPress={onToggleTyping}
-              style={[styles.sideBtn, { backgroundColor: c.bg, opacity: busy ? 0.5 : 1 }]}
-            >
-              <Text style={{ color: c.text, fontWeight: '700', fontSize: 13 }}>⌨️ Gõ</Text>
-            </Pressable>
+            <Text style={{ color: c.text, fontWeight: '700', fontSize: 13 }}>⌨️ Gõ</Text>
+          </Pressable>
 
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={mode === 'listening' ? 'Dừng nghe' : 'Chạm để nói'}
+            disabled={disabled}
+            onPress={onTapMic}
+            style={[
+              styles.bigMic,
+              {
+                backgroundColor: mode === 'listening' || askingVi ? c.accent : c.primary,
+                opacity: disabled ? 0.45 : 1,
+              },
+              cardShadow(c),
+            ]}
+          >
+            <Text style={{ fontSize: 22, color: c.onPrimary, fontWeight: '700' }}>
+              {mode === 'listening' ? '■' : '🎙️'}
+            </Text>
+          </Pressable>
+
+          {mode === 'speaking' ? (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={mode === 'listening' ? 'Dừng nghe' : 'Chạm để nói'}
-              disabled={disabled}
-              onPress={onTapMic}
-              style={[
-                styles.bigMic,
-                {
-                  backgroundColor: mode === 'listening' || askingVi ? c.accent : c.primary,
-                  opacity: disabled ? 0.45 : 1,
-                },
-                cardShadow(c),
-              ]}
+              accessibilityLabel="Dừng AI đọc"
+              onPress={onStopAi}
+              style={[styles.sideBtn, { backgroundColor: c.dangerSoft }]}
             >
-              <Text style={{ fontSize: 25, color: c.onPrimary }}>
-                {mode === 'listening' ? '■' : askingVi ? '🙋' : '🎙️'}
+              <Text style={{ color: c.danger, fontWeight: '700', fontSize: 13 }}>⏹ Dừng</Text>
+            </Pressable>
+          ) : quotaLeft !== null && !outOfQuota ? (
+            <View style={styles.sideSpacer}>
+              <Text style={{ color: c.muted, fontSize: 11, textAlign: 'right' }}>
+                {quotaLeft} lượt
               </Text>
-            </Pressable>
-
-            {mode === 'speaking' ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Dừng AI đọc"
-                onPress={onStopAi}
-                style={[styles.sideBtn, { backgroundColor: c.dangerSoft }]}
-              >
-                <Text style={{ color: c.danger, fontWeight: '700', fontSize: 13 }}>⏹ Dừng</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.sideSpacer} />
-            )}
-          </View>
+            </View>
+          ) : (
+            <View style={styles.sideSpacer} />
+          )}
         </View>
       )}
-
-      {quotaLeft !== null && !outOfQuota ? (
-        <Text style={{ color: c.muted, fontSize: 11, textAlign: 'center' }}>
-          Còn {quotaLeft} lượt hôm nay
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -305,9 +297,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingTop: 10,
     gap: 8,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
   },
+  liveBox: { borderRadius: 12, paddingHorizontal: 12, paddingVertical: 8 },
   langRow: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
   langPill: {
     borderRadius: 999,
@@ -331,7 +324,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  voiceWrap: { gap: 8, alignItems: 'center' },
   voiceRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -340,18 +332,18 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   bigMic: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 60,
+    height: 60,
+    borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sideBtn: {
-    minWidth: 78,
+    minWidth: 74,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 16,
     alignItems: 'center',
   },
-  sideSpacer: { minWidth: 78 },
+  sideSpacer: { minWidth: 74, justifyContent: 'center' },
 });

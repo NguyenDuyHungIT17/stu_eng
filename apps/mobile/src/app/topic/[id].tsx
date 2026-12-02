@@ -1,5 +1,6 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { QuickNoteBubble } from '@/components/quick-note-bubble';
 import { cardShadow, useColors } from '@/components/theme';
 import { Avatar, Badge } from '@/components/ui';
 import { useDb } from '@/db/client';
@@ -8,7 +9,7 @@ import { type DialogueSummary, listSections } from '@/features/dialogue/reposito
 import { topicIcon } from '@/features/dialogue/topic-icons';
 import { useFocusQuery } from '@/lib/use-focus-query';
 
-/** Một chủ đề: các tình huống (thường 4) gọn trong một màn hình. */
+/** Một chủ đề: danh sách tình huống gọn gàng, không thừa khoảng trống. */
 export default function TopicScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const db = useDb();
@@ -16,28 +17,31 @@ export default function TopicScreen() {
   const topic = useFocusQuery(() => listSections(db).find((s) => s.id === id) ?? null, id);
 
   return (
-    <View style={[styles.root, { backgroundColor: c.bg }]}>
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
       <Stack.Screen options={{ title: topic ? `${topicIcon(topic.id)} ${topic.title}` : '' }} />
-      {topic ? (
-        <>
-          <View style={styles.head}>
-            <Badge text={topic.level} color={c.primary} />
-            <Text style={{ color: c.muted }}>
-              {topic.dialogues.length} tình huống · chọn một để xem và luyện
-            </Text>
-          </View>
-          {topic.dialogues.map((d, i) => (
-            <Situation key={d.id} d={d} n={i + 1} />
-          ))}
-        </>
-      ) : null}
+      <ScrollView contentContainerStyle={styles.root}>
+        {topic ? (
+          <>
+            <View style={styles.head}>
+              <Badge text={topic.level} color={c.primary} />
+              <Text style={{ color: c.muted, fontSize: 13 }}>
+                {topic.dialogues.length} tình huống
+              </Text>
+            </View>
+            {topic.dialogues.map((d, i) => (
+              <Situation key={d.id} d={d} n={i + 1} />
+            ))}
+          </>
+        ) : null}
+      </ScrollView>
+      <QuickNoteBubble bottom={24} />
     </View>
   );
 }
 
 function Situation({ d, n }: { d: DialogueSummary; n: number }) {
   const c = useColors();
-  const status = d.done ? '✓ Đã luyện' : d.learned > 0 ? `${d.learned}/${d.keyLines} câu` : '';
+  const status = d.done ? '✓ Xong' : d.learned > 0 ? `${d.learned}/${d.keyLines}` : '';
   return (
     <Pressable
       accessibilityRole="button"
@@ -64,29 +68,30 @@ function Situation({ d, n }: { d: DialogueSummary; n: number }) {
         {d.situationVi}
       </Text>
       <View style={styles.people}>
-        <Avatar name={d.speakers.a.name} color={speakerColor(c, 'a')} size={22} />
-        <Text style={{ color: c.muted, fontSize: 13 }}>{d.speakers.a.name}</Text>
-        <Avatar name={d.speakers.b.name} color={speakerColor(c, LEARNER)} size={22} />
-        <Text style={{ color: c.muted, fontSize: 13 }}>{d.speakers.b.name} (bạn)</Text>
+        <Avatar name={d.speakers.a.name} color={speakerColor(c, 'a')} size={20} />
+        <Text style={{ color: c.muted, fontSize: 12 }}>{d.speakers.a.name}</Text>
+        <Avatar name={d.speakers.b.name} color={speakerColor(c, LEARNER)} size={20} />
+        <Text style={{ color: c.muted, fontSize: 12 }}>{d.speakers.b.name} (bạn)</Text>
       </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, padding: 16, gap: 12 },
+  root: { padding: 14, gap: 10, paddingBottom: 88 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  card: { borderRadius: 18, padding: 14, gap: 6 },
+  card: { borderRadius: 18, padding: 13, gap: 6 },
   cardTop: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   num: {
-    width: 26,
-    height: 26,
-    borderRadius: 13,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
     textAlign: 'center',
     textAlignVertical: 'center',
     fontWeight: '700',
+    fontSize: 13,
     overflow: 'hidden',
   },
-  title: { fontSize: 17, fontWeight: '700', flex: 1 },
+  title: { fontSize: 16, fontWeight: '700', flex: 1 },
   people: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
 });

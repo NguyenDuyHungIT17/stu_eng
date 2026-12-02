@@ -28,7 +28,7 @@ export function ChatReveal({
   const scroll = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const run = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [revealed, setRevealed] = useState(autoPlay ? 0 : 1);
+  const [revealed, setRevealed] = useState(1);
   const [playing, setPlaying] = useState<number | null>(null);
   const [auto, setAuto] = useState(false);
   const [showMeaning, setShowMeaning] = useState(false);
@@ -195,7 +195,7 @@ function Pill({
 
 const styles = StyleSheet.create({
   root: { flex: 1, gap: 10 },
-  thread: { paddingVertical: 8, gap: 2, flexGrow: 1, justifyContent: 'flex-end' },
+  thread: { paddingVertical: 8, gap: 4, flexGrow: 1, justifyContent: 'flex-start' },
   end: { textAlign: 'center', fontSize: 12, marginTop: 10 },
   controls: { flexDirection: 'row', justifyContent: 'center', gap: 8, flexWrap: 'wrap' },
   pill: { borderRadius: 999, paddingHorizontal: 16, paddingVertical: 10 },

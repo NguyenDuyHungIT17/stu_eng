@@ -14,8 +14,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/button';
+import { QuickNoteBubble } from '@/components/quick-note-bubble';
 import { cardShadow, useColors } from '@/components/theme';
-import { Avatar } from '@/components/ui';
 import { useDb } from '@/db/client';
 import { hasPrivacyAck, setPrivacyAck } from '@/db/settings';
 import {
@@ -85,6 +85,7 @@ export default function ChatScreen() {
   const [feedback, setFeedback] = useState<FeedbackResponse | null>(null);
   const [explaining, setExplaining] = useState<string | null>(null);
   const [canListen, setCanListen] = useState(false);
+  const [showKeywords, setShowKeywords] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(() => !hasPrivacyAck(db));
   const [showMicRationale, setShowMicRationale] = useState(false);
 
@@ -232,7 +233,7 @@ export default function ChatScreen() {
     muteReplyTts.current = true;
     ttsQueue.stop();
     dispatchVoice({ type: 'TAP_MIC' });
-    const res = await speech.start(speechLang);
+    const res = await speech.start(speechLang, { manualStop: true });
     if (!res.ok) {
       speech.reset();
       if (res.denied) dispatchVoice({ type: 'MIC_DENIED', message: res.message });
@@ -383,16 +384,27 @@ export default function ChatScreen() {
         contentContainerStyle={styles.thread}
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
       >
-        <View style={[styles.goal, { backgroundColor: c.primarySoft }]}>
-          <Text style={{ color: c.text, fontSize: 13, lineHeight: 19 }}>🎯 {scenario.goalVi}</Text>
-          <View style={styles.kwRow}>
-            {scenario.keywords.map((k) => (
-              <View key={k} style={[styles.kwChip, { backgroundColor: c.surface }]}>
-                <Text style={{ color: c.primary, fontSize: 12, fontWeight: '600' }}>{k}</Text>
-              </View>
-            ))}
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setShowKeywords((v) => !v)}
+          style={[styles.goal, { backgroundColor: c.primarySoft }]}
+        >
+          <View style={styles.goalHead}>
+            <Text style={{ color: c.text, fontSize: 13, flex: 1 }}>🎯 {scenario.goalVi}</Text>
+            <Text style={{ color: c.primary, fontSize: 12, fontWeight: '700' }}>
+              {showKeywords ? 'Ẩn gợi ý' : 'Gợi ý ▾'}
+            </Text>
           </View>
-        </View>
+          {showKeywords ? (
+            <View style={styles.kwRow}>
+              {scenario.keywords.map((k) => (
+                <View key={k} style={[styles.kwChip, { backgroundColor: c.surface }]}>
+                  <Text style={{ color: c.primary, fontSize: 12, fontWeight: '600' }}>{k}</Text>
+                </View>
+              ))}
+            </View>
+          ) : null}
+        </Pressable>
         {messages.map((m) => (
           <ChatBubble
             key={m.id}
@@ -415,7 +427,6 @@ export default function ChatScreen() {
         ))}
         {pending !== null ? (
           <View style={styles.rowAi}>
-            <Avatar name="🐥" color={c.accent} size={30} />
             <View
               style={[
                 styles.bubble,
@@ -468,6 +479,7 @@ export default function ChatScreen() {
         onToggleTyping={handleToggleTyping}
         bottomInset={insets.bottom}
       />
+      <QuickNoteBubble bottom={insets.bottom + 146} />
     </KeyboardAvoidingView>
   );
 }
@@ -503,7 +515,6 @@ function ChatBubble({
   }
   return (
     <View style={styles.rowAi}>
-      <Avatar name="🐥" color={c.accent} size={30} />
       <View style={{ flex: 1, gap: 4 }}>
         <View
           style={[
@@ -603,11 +614,12 @@ function FeedbackView({ fb, bottom }: { fb: FeedbackResponse; bottom: number }) 
 }
 
 const styles = StyleSheet.create({
-  thread: { padding: 16, gap: 10, paddingBottom: 24 },
-  goal: { borderRadius: 18, padding: 10, gap: 6 },
+  thread: { padding: 14, gap: 8, paddingBottom: 24 },
+  goal: { borderRadius: 16, paddingHorizontal: 12, paddingVertical: 8, gap: 6 },
+  goalHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kwRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   kwChip: { borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3 },
-  rowAi: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, maxWidth: '90%' },
+  rowAi: { flexDirection: 'row', alignItems: 'flex-start', maxWidth: '88%' },
   rowMe: { flexDirection: 'row', justifyContent: 'flex-end' },
   bubble: {
     borderRadius: 20,

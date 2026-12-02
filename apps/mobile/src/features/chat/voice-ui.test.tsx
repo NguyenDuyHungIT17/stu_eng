@@ -25,7 +25,7 @@ describe('voice-ui', () => {
     const r1 = await render(
       <VoiceControlBar {...baseProps} mode="listening" interim="Good morning" />,
     );
-    expect(r1.getByText(/Good morning/)).toBeTruthy();
+    expect(r1.getByText('Good morning')).toBeTruthy();
 
     const r2 = await render(<VoiceControlBar {...baseProps} mode="thinking" />);
     expect(r2.getByText(/AI đang nghĩ/)).toBeTruthy();
@@ -54,7 +54,7 @@ describe('voice-ui', () => {
         onChangeSpeechLang={onChangeSpeechLang}
       />,
     );
-    await fireEvent.press(rVoice.getByText('🇻🇳 Hỏi thầy/cô'));
+    await fireEvent.press(rVoice.getByText('🇻🇳 Hỏi bằng tiếng Việt'));
     expect(onChangeSpeechLang).toHaveBeenCalledWith('vi-VN');
     await fireEvent.press(rVoice.getByLabelText('Chuyển sang gõ chữ'));
     expect(onToggleTyping).toHaveBeenCalledTimes(1);

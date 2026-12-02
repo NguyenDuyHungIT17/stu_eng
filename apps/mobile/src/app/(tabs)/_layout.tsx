@@ -1,5 +1,6 @@
-import { Tabs } from 'expo-router/js-tabs';
-import { Text } from 'react-native';
+import { Tabs, useSegments } from 'expo-router';
+import { Text, View } from 'react-native';
+import { QuickNoteBubble } from '@/components/quick-note-bubble';
 import { useColors } from '@/components/theme';
 
 /** Icon tab bằng emoji: nhẹ, thân thiện, không cần thư viện icon. */
@@ -16,26 +17,32 @@ const TABS = [
 
 export default function TabsLayout() {
   const c = useColors();
+  const segments = useSegments();
+  const onNotesTab = segments[segments.length - 1] === 'notes';
+
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: c.primary,
-        tabBarInactiveTintColor: c.muted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
-        tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.border, borderTopWidth: 2 },
-      }}
-    >
-      {TABS.map((t) => (
-        <Tabs.Screen
-          key={t.name}
-          name={t.name}
-          options={{
-            title: t.title,
-            tabBarIcon: ({ focused }) => <TabIcon glyph={t.glyph} focused={focused} />,
-          }}
-        />
-      ))}
-    </Tabs>
+    <View style={{ flex: 1 }}>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: c.primary,
+          tabBarInactiveTintColor: c.muted,
+          tabBarLabelStyle: { fontSize: 12, fontWeight: '700' },
+          tabBarStyle: { backgroundColor: c.bg, borderTopColor: c.border, borderTopWidth: 2 },
+        }}
+      >
+        {TABS.map((t) => (
+          <Tabs.Screen
+            key={t.name}
+            name={t.name}
+            options={{
+              title: t.title,
+              tabBarIcon: ({ focused }) => <TabIcon glyph={t.glyph} focused={focused} />,
+            }}
+          />
+        ))}
+      </Tabs>
+      {!onNotesTab ? <QuickNoteBubble bottom={76} /> : null}
+    </View>
   );
 }

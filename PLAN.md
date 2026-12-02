@@ -538,6 +538,13 @@ Mỗi ngày làm việc thêm một mục: đã làm gì, còn dở gì (ghi rõ
 - Gia sư 1-1 song ngữ ngay trong buổi nói: nút chọn nhanh `🇬🇧 Nói tiếng Anh` ↔ `🇻🇳 Hỏi thầy/cô` (`vi-VN` STT), prompt hỗ trợ giải thích tiếng Việt + quay lại đóng vai bình thường, TTS tự nhận diện tiếng Việt/Anh theo từng câu.
 - Tạo thêm hội thoại theo sở thích (`＋ Tạo hội thoại theo ý bạn`): API `POST /chat/scenario`, bảng `custom_scenarios` (migration `0003_public_champions.sql`), hỗ trợ `customScenario` khi chat và tổng kết.
 
+### Ngày 02/12/2026 – Tinh chỉnh khoảng trống, icon lặp, bong bóng note nhanh, STT chạm 2 lần & chọn giọng đa dạng
+
+- Giảm khoảng trống & lặp chữ/icon: `ChatReveal` hiện sẵn câu đầu và căn từ trên (`flex-start`); Trang chủ chuyển lưới chủ đề sang 2 cột thoáng đều (`48.3%`); danh sách `Nói với AI` dùng icon riêng cho từng kịch bản (`SCENARIO_ICONS`), bỏ Avatar/text lặp trong màn chat và thu gọn thẻ gợi ý đầu màn hình (`Gợi ý ▾`).
+- Bong bóng note nhanh (`components/quick-note-bubble.tsx`): nút nổi `📝` trên các tab (trừ tab `notes`), màn chủ đề và màn nói AI, cho phép chọn tag nhanh, gõ hoặc nói tiếng Việt để lưu thẳng vào Sổ tay.
+- Chạm mic để bắt đầu & chạm lại để kết thúc (`manualStop` trong `stt.ts` & `use-speech-input.ts`): bật `continuous: true`, tăng ngưỡng im lặng trên Android và tự nối kết quả khi ngắt giữa chừng cho tới khi người dùng chạm `■`.
+- Đa dạng giọng nam/nữ & hạn chế phụ thuộc giọng Google (`tts.ts`, `use-tts.ts`, `settings.ts`, `settings.tsx`): thêm preset giọng nam/nữ (US/UK/AU/năng động), chọn cao độ (`SettingKey.ttsPitch`), ưu tiên engine ngoài Google lên đầu danh sách, kèm nút tải lại danh sách và mở cài đặt TTS của máy.
+
 ---
 
 ## Cần chuẩn bị để hoàn thành toàn bộ MVP
